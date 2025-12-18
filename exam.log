@@ -1,0 +1,55 @@
+[2025-12-18 16:07:52] =========================================
+[2025-12-18 16:07:52] ONLINE EXAM SUBMISSION SYSTEM - START
+[2025-12-18 16:07:52] =========================================
+[2025-12-18 16:07:52] SERVER: Starting server process (PID: 8336)
+[2025-12-18 16:07:52] SERVER: Initialized Submissions.txt
+[2025-12-18 16:07:52] SERVER: Ready to process submissions (Round Robin order)...
+[2025-12-18 16:07:53] STUDENT S1: Attempting to submit answer: Answer1: Option A
+[2025-12-18 16:07:53] STUDENT S15: Attempting to submit answer: Answer15: Option 3
+[2025-12-18 16:07:53] STUDENT S6: Attempting to submit answer: Answer6: Option 3
+[2025-12-18 16:07:53] STUDENT S15: Successfully queued submission
+[2025-12-18 16:07:53] SERVER: Processed submission #1 from Student S15 (Original time: 2025-12-18 16:07:53)
+[2025-12-18 16:07:53] STUDENT S1: Successfully queued submission
+[2025-12-18 16:07:53] STUDENT S6: Successfully queued submission
+[2025-12-18 16:07:54] STUDENT S2: Attempting to submit answer: Answer2: Option B
+[2025-12-18 16:07:54] STUDENT S7: Attempting to submit answer: Answer7: Option 2
+[2025-12-18 16:07:54] STUDENT S2: Successfully queued submission
+[2025-12-18 16:07:54] STUDENT S7: Successfully queued submission
+[2025-12-18 16:07:54] SERVER: Processed submission #2 from Student S1 (Original time: 2025-12-18 16:07:53)
+[2025-12-18 16:07:54] SERVER: Processed submission #3 from Student S6 (Original time: 2025-12-18 16:07:53)
+[2025-12-18 16:07:54] SERVER: Processed submission #4 from Student S2 (Original time: 2025-12-18 16:07:54)
+[2025-12-18 16:07:54] SERVER: Processed submission #5 from Student S7 (Original time: 2025-12-18 16:07:54)
+[2025-12-18 16:07:54] STUDENT S3: Attempting to submit answer: Answer3: Option C
+[2025-12-18 16:07:54] STUDENT S8: Attempting to submit answer: Answer8: Option 3
+[2025-12-18 16:07:54] STUDENT S3: Successfully queued submission
+[2025-12-18 16:07:54] STUDENT S8: Successfully queued submission
+[2025-12-18 16:07:54] SERVER: Processed submission #6 from Student S3 (Original time: 2025-12-18 16:07:54)
+[2025-12-18 16:07:54] STUDENT S4: Attempting to submit answer: Answer4: Option D
+[2025-12-18 16:07:54] SERVER: Processed submission #7 from Student S8 (Original time: 2025-12-18 16:07:54)
+[2025-12-18 16:07:54] STUDENT S9: Attempting to submit answer: Answer9: Option 4
+[2025-12-18 16:07:54] STUDENT S4: Successfully queued submission
+[2025-12-18 16:07:54] SERVER: Processed submission #8 from Student S4 (Original time: 2025-12-18 16:07:54)
+[2025-12-18 16:07:54] STUDENT S9: Successfully queued submission
+[2025-12-18 16:07:54] STUDENT S5: Attempting to submit answer: Answer5: Option A
+[2025-12-18 16:07:54] STUDENT S10: Attempting to submit answer: Answer10: Option 4
+[2025-12-18 16:07:54] STUDENT S5: Successfully queued submission
+[2025-12-18 16:07:54] STUDENT S10: Successfully queued submission
+[2025-12-18 16:07:54] SERVER: Processed submission #9 from Student S9 (Original time: 2025-12-18 16:07:54)
+[2025-12-18 16:07:54] SERVER: Processed submission #10 from Student S5 (Original time: 2025-12-18 16:07:54)
+[2025-12-18 16:07:54] SERVER: Processed submission #11 from Student S10 (Original time: 2025-12-18 16:07:54)
+[2025-12-18 16:07:54] STUDENT S11: Attempting to submit answer: Answer11: Option 1
+[2025-12-18 16:07:54] STUDENT S11: Successfully queued submission
+[2025-12-18 16:07:54] SERVER: Processed submission #12 from Student S11 (Original time: 2025-12-18 16:07:54)
+[2025-12-18 16:07:54] STUDENT S12: Attempting to submit answer: Answer12: Option 3
+[2025-12-18 16:07:54] STUDENT S12: Successfully queued submission
+[2025-12-18 16:07:54] SERVER: Processed submission #13 from Student S12 (Original time: 2025-12-18 16:07:54)
+[2025-12-18 16:07:54] STUDENT S13: Attempting to submit answer: Answer13: Option 1
+[2025-12-18 16:07:54] STUDENT S13: Successfully queued submission
+[2025-12-18 16:07:54] SERVER: Processed submission #14 from Student S13 (Original time: 2025-12-18 16:07:54)
+[2025-12-18 16:07:54] STUDENT S14: Attempting to submit answer: Answer14: Option 4
+[2025-12-18 16:07:54] STUDENT S14: Successfully queued submission
+[2025-12-18 16:07:54] SERVER: Processed submission #15 from Student S14 (Original time: 2025-12-18 16:07:54)
+[2025-12-18 16:07:57] SYSTEM: Stopped server (PID: 8336)
+[2025-12-18 16:07:57] SYSTEM: Cleanup complete
+[2025-12-18 16:07:57] SYSTEM: Cleanup complete
+[2025-12-18 16:07:57] SERVER: Shutting down...

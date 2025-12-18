@@ -1,0 +1,513 @@
+================================================================================
+                    ONLINE EXAM SUBMISSION SYSTEM
+                         CASE STUDY 68
+                         DOCUMENTATION
+================================================================================
+
+TABLE OF CONTENTS
+-----------------
+1. Project Overview
+2. Objectives
+3. OS Concepts Mapped
+4. File Structure
+5. How to Run
+6. Code Explanation (File-wise)
+7. Commands Reference
+8. Troubleshooting
+9. Viva Points
+
+================================================================================
+1. PROJECT OVERVIEW
+================================================================================
+
+This system demonstrates Inter-Process Communication (IPC) concepts using 
+shell scripting. Students submit exam answers simultaneously through an online 
+portal, and submissions are queued and stored securely on the server.
+
+Key Features:
+- Multiple students can submit simultaneously
+- Submissions are queued using FIFO (First-In-First-Out) pipe
+- File locking prevents data loss and race conditions
+- Round Robin processing maintains submission order
+- Complete logging and reporting system
+
+================================================================================
+2. OBJECTIVES
+================================================================================
+
+✓ Prevent loss of submissions
+  - File locking ensures atomic writes
+  - FIFO guarantees message delivery
+  - Server processes all queued submissions
+
+✓ Maintain timestamp order (Round Robin)
+  - FIFO maintains first-in-first-out order
+  - Server processes submissions in sequence
+  - Timestamps preserved for each submission
+
+================================================================================
+3. OS CONCEPTS MAPPED
+================================================================================
+
+1. PROCESS MANAGEMENT
+   - Server Process: server.sh - Main process that reads and processes submissions
+   - Student Processes: student.sh - Multiple concurrent processes submitting answers
+   - Process Creation: Background jobs (&) and process spawning
+
+2. INTER-PROCESS COMMUNICATION (IPC)
+   - Named Pipes (FIFO): submission_queue - Acts as shared buffer
+   - Message Passing: Students write to FIFO, server reads from FIFO
+   - Shared Buffer: FIFO maintains submission order (Round Robin)
+
+3. SYNCHRONIZATION
+   - File Locking: mkdir command prevents race conditions (atomic operation)
+   - Mutual Exclusion: Lock directories ensure atomic operations
+   - Prevents Data Loss: Synchronization guarantees no overwrites
+
+4. ROUND ROBIN PROCESSING
+   - FIFO maintains first-in-first-out order
+   - Server processes submissions in timestamp order
+   - Fairness and integrity maintained
+
+================================================================================
+4. FILE STRUCTURE
+================================================================================
+
+Project Files:
+├── server.sh           # Server process (reads from queue)
+├── student.sh          # Student process (submits answers)
+├── run_exam.sh         # Main orchestrator
+├── generate_report.sh  # Report generator
+├── README.md          # Project readme
+├── DOCUMENTATION.txt   # This file
+├── Submissions.txt     # Final processed submissions (generated)
+├── exam.log           # Detailed operation log (generated)
+├── Report.txt         # Metrics and analysis (generated)
+└── submission_queue   # FIFO pipe (generated)
+
+================================================================================
+5. HOW TO RUN
+================================================================================
+
+METHOD 1: Complete System (Recommended)
+---------------------------------------
+Step 1: Navigate to project directory
+    cd /Users/omsawant/Desktop/Op
+
+Step 2: Clean old files (optional)
+    rm -f submission_queue *.lock server.pid Submissions.txt exam.log Report.txt
+
+Step 3: Make scripts executable
+    chmod +x *.sh
+
+Step 4: Run the system
+    ./run_exam.sh
+
+Step 5: Check results
+    cat Submissions.txt
+    cat Report.txt
+    cat exam.log
+
+Quick One-liner:
+    cd /Users/omsawant/Desktop/Op && chmod +x *.sh && ./run_exam.sh
+
+
+METHOD 2: Manual Testing
+--------------------------
+Terminal 1 - Start Server:
+    ./server.sh > /dev/null 2>&1 &
+    sleep 2
+
+Terminal 2 - Submit as Students:
+    ./student.sh S1 "Answer: Option A"
+    ./student.sh S2 "Answer: Option B"
+    ./student.sh S3 "Answer: Option C"
+
+Check Results:
+    cat Submissions.txt
+    tail -20 exam.log
+
+Stop Server:
+    pkill -f server.sh
+
+
+METHOD 3: Clean and Run
+------------------------
+    rm -f submission_queue *.lock server.pid Submissions.txt exam.log Report.txt
+    chmod +x *.sh
+    ./run_exam.sh
+
+================================================================================
+6. CODE EXPLANATION (FILE-WISE)
+================================================================================
+
+FILE 1: STUDENT.SH
+------------------
+Purpose: Student submits exam answers to the server
+
+Key Components:
+- acquire_lock(): Acquires lock using mkdir (atomic operation)
+- release_lock(): Releases lock by removing directory
+- FIFO Check: Verifies submission_queue exists
+- Parameter Validation: Checks STUDENT_ID and ANSWER provided
+- Data Formatting: Formats data as STUDENT_ID|ANSWER|TIMESTAMP
+- Synchronized Write: Acquires lock → Writes to FIFO → Releases lock
+
+Flow:
+1. Check if FIFO queue exists
+2. Validate command-line arguments
+3. Generate timestamp
+4. Format submission data
+5. Acquire lock
+6. Write to FIFO queue
+7. Release lock
+8. Log success/failure
+
+Usage:
+    ./student.sh <STUDENT_ID> "<ANSWER>"
+    Example: ./student.sh S1 "Answer: Option A"
+
+
+FILE 2: SERVER.SH
+-----------------
+Purpose: Server reads submissions from FIFO queue and processes them
+
+Key Components:
+- acquire_lock(): Acquires lock for file writing
+- release_lock(): Releases lock
+- cleanup(): Handles server shutdown gracefully
+- FIFO Creation: Creates submission_queue if doesn't exist
+- File Descriptor: Opens FIFO on fd 3 for reading
+- Main Loop: Infinite loop reading from FIFO (blocking read)
+- Data Parsing: Splits pipe-separated data using IFS
+- File Writing: Writes processed submissions to Submissions.txt
+
+Flow:
+1. Save process ID to server.pid
+2. Create FIFO queue if doesn't exist
+3. Initialize Submissions.txt (empty it)
+4. Open FIFO on file descriptor 3
+5. Infinite loop:
+   a. Read from FIFO (blocking)
+   b. Increment processed counter
+   c. Acquire lock
+   d. Parse submission data
+   e. Write to Submissions.txt
+   f. Release lock
+   g. Log processing
+
+Key Concepts:
+- exec 3< "$FIFO_QUEUE": Opens FIFO on file descriptor 3
+- read -r submission_data <&3: Reads from file descriptor 3
+- IFS='|' read -r ...: Splits pipe-separated data
+- Blocking read: Waits until data available
+
+
+FILE 3: RUN_EXAM.SH
+--------------------
+Purpose: Main orchestrator - starts server and spawns student processes
+
+Key Components:
+- cleanup(): Stops server and removes lock files
+- trap: Handles EXIT, INT, TERM signals
+- Server Management: Starts server in background, checks if running
+- Student Spawning: Creates multiple student processes with delays
+- Report Generation: Calls generate_report.sh after completion
+
+Flow:
+1. Setup cleanup trap
+2. Initialize log file
+3. Make scripts executable
+4. Start server in background
+5. Wait for server initialization
+6. Verify server started successfully
+7. Spawn student processes (S1-S5 with delays)
+8. Spawn more students (S6-S15) in loop
+9. Wait for all submissions to complete
+10. Generate report
+11. Display results
+12. Cleanup (stop server, remove locks)
+
+Key Commands:
+- ./server.sh > /dev/null 2>&1 &: Start server in background
+- SERVER_PID=$!: Get last background process PID
+- kill -0 "$SERVER_PID": Check if process exists
+- (sleep 0.1; ./student.sh ...) &: Run command in subshell with delay
+
+
+FILE 4: GENERATE_REPORT.SH
+---------------------------
+Purpose: Analyzes submissions and generates metrics report
+
+Key Components:
+- Log Analysis: Counts attempts, queued, processed submissions
+- Success Rate Calculation: Calculates percentage using bc or awk
+- Synchronization Check: Verifies all submissions processed correctly
+- Report Generation: Creates comprehensive report with metrics
+
+Flow:
+1. Initialize report file
+2. Count total submission attempts from log
+3. Count successfully queued submissions
+4. Count processed submissions
+5. Count final submissions in Submissions.txt
+6. Calculate success rate
+7. Write metrics to report
+8. Add timestamp order analysis
+9. Add synchronization analysis
+10. Add OS concepts demonstrated
+11. Display report
+
+Key Commands:
+- grep -c "pattern": Count matching lines
+- wc -l: Count lines in file
+- bc: Calculator for decimal math
+- awk: Alternative calculator
+
+================================================================================
+7. COMMANDS REFERENCE
+================================================================================
+
+BASIC COMMANDS
+--------------
+pwd                          # Print current working directory
+cd /path/to/dir              # Change directory
+ls -la                       # List files with details
+chmod +x script.sh           # Make script executable
+./script.sh                  # Run script
+
+FILE OPERATIONS
+---------------
+cat file.txt                 # Display entire file
+head -n file.txt             # Show first n lines
+tail -n file.txt             # Show last n lines
+tail -f file.txt             # Follow file (watch updates)
+wc -l file.txt               # Count lines in file
+grep pattern file.txt        # Search for pattern
+grep -c pattern file.txt    # Count matching lines
+
+PROCESS MANAGEMENT
+-------------------
+ps aux                       # Show all processes
+ps aux | grep server         # Filter processes
+kill PID                     # Kill process by PID
+kill -0 PID                  # Check if process exists (doesn't kill)
+pkill -f "process_name"      # Kill processes by name
+command &                    # Run command in background
+PID=$!                       # Get last background process PID
+
+IPC & SYNCHRONIZATION
+----------------------
+mkfifo pipe_name             # Create named pipe (FIFO)
+echo "data" > pipe           # Write to pipe
+read data < pipe             # Read from pipe
+mkdir lock_dir               # Create lock (atomic operation)
+rmdir lock_dir               # Release lock
+
+FILE DESCRIPTORS
+-----------------
+exec 3< file                 # Open file on file descriptor 3
+read <&3                     # Read from file descriptor 3
+exec 3<&-                    # Close file descriptor 3
+
+REDIRECTION
+-----------
+command > file               # Redirect output to file (overwrite)
+command >> file              # Append output to file
+command < file               # Read input from file
+command 2>&1                 # Redirect stderr to stdout
+command > /dev/null 2>&1     # Suppress all output
+
+SIGNAL HANDLING
+---------------
+trap cleanup EXIT INT TERM    # Run cleanup on exit/interrupt/terminate
+Ctrl+C                        # Send SIGINT
+Ctrl+Z                        # Suspend process
+
+VARIABLES & SUBSTITUTION
+------------------------
+VAR="value"                  # Set variable
+$VAR                         # Use variable
+${VAR}                       # Use variable (explicit)
+$(command)                   # Command substitution
+$((expression))              # Arithmetic expansion
+$$                           # Current process PID
+$!                           # Last background process PID
+$1, $2                       # Command-line arguments
+
+STRING OPERATIONS
+-----------------
+IFS='|' read -r a b c <<< "$data"  # Split string by delimiter
+${VAR#pattern}               # Remove shortest match from start
+${VAR%pattern}               # Remove shortest match from end
+
+CONDITIONAL CHECKS
+------------------
+[ -f file ]                  # File exists
+[ -d dir ]                   # Directory exists
+[ -p file ]                  # Named pipe exists
+[ -z "$VAR" ]                # Variable is empty
+[ -n "$VAR" ]                # Variable is not empty
+[ "$A" -eq "$B" ]            # Numbers are equal
+[ "$A" -lt "$B" ]            # A less than B
+[ "$A" -gt "$B" ]            # A greater than B
+
+LOOPS
+-----
+for i in {1..10}; do         # Range loop
+    echo $i
+done
+
+for i in list; do            # List loop
+    echo $i
+done
+
+while [ condition ]; do       # While loop
+    # commands
+done
+
+================================================================================
+8. TROUBLESHOOTING
+================================================================================
+
+PROBLEM: Permission denied
+SOLUTION: chmod +x *.sh
+
+PROBLEM: Submission queue not found
+SOLUTION: Start server first: ./server.sh &
+
+PROBLEM: Server not starting
+SOLUTION: Check if port/file already in use, clean old files
+
+PROBLEM: Submissions not processing
+SOLUTION: 
+    - Check if server is running: ps aux | grep server
+    - Check log file: tail -20 exam.log
+    - Restart server: pkill -f server.sh && ./server.sh &
+
+PROBLEM: Multiple servers running
+SOLUTION: pkill -f server.sh (kills all server processes)
+
+PROBLEM: Lock files not deleted
+SOLUTION: rm -rf *.lock (remove lock directories)
+
+PROBLEM: Old data in files
+SOLUTION: rm -f Submissions.txt exam.log Report.txt submission_queue
+
+CLEANUP COMMAND:
+    rm -f submission_queue *.lock server.pid Submissions.txt exam.log Report.txt
+    pkill -f server.sh
+
+================================================================================
+9. VIVA POINTS
+================================================================================
+
+1. PROCESS vs THREAD
+   - These are separate processes (not threads)
+   - Each student is a separate process
+   - Server is a separate process
+   - Processes have independent memory spaces
+
+2. IPC MECHANISM
+   - Named Pipes (FIFO) for communication
+   - submission_queue is the FIFO pipe
+   - Students write to FIFO, server reads from FIFO
+
+3. SYNCHRONIZATION
+   - File locking using mkdir (atomic operation)
+   - Prevents race conditions
+   - Ensures mutual exclusion
+   - Alternative to flock command
+
+4. SHARED BUFFER
+   - FIFO acts as bounded buffer
+   - Maintains submission order
+   - First-in-first-out (FIFO) processing
+
+5. ROUND ROBIN
+   - FIFO maintains order automatically
+   - Server processes in sequence
+   - Fair processing of all submissions
+
+6. RACE CONDITIONS
+   - Without locks, submissions could overwrite
+   - Multiple students writing simultaneously
+   - Lock mechanism prevents conflicts
+
+7. PROCESS COORDINATION
+   - Server and students coordinate via FIFO
+   - Server waits for data (blocking read)
+   - Students write when ready
+
+8. FILE DESCRIPTORS
+   - exec 3< file: Opens file on fd 3
+   - read <&3: Reads from fd 3
+   - Efficient file handling
+
+9. SIGNAL HANDLING
+   - trap cleanup EXIT INT TERM
+   - Graceful shutdown
+   - Cleanup on interruption
+
+10. ATOMIC OPERATIONS
+    - mkdir is atomic (either succeeds or fails)
+    - No partial state possible
+    - Ensures lock integrity
+
+================================================================================
+10. METRICS TRACKED
+================================================================================
+
+- Total Submission Attempts: Number of submission attempts
+- Successfully Queued: Submissions successfully written to FIFO
+- Processed by Server: Submissions processed by server
+- Final Submissions Stored: Entries in Submissions.txt
+- Submission Success Rate: Percentage of successful submissions
+- Timestamp Order: Verification of order maintenance
+- Synchronization: Check if all submissions processed correctly
+
+================================================================================
+11. EXAMPLE EXECUTION TRACE
+================================================================================
+
+Student S1 → Submitted at 10:00
+Student S2 → Submitted at 10:01
+Student S3 → Submitted at 10:02
+...
+
+Server processes in order:
+1. Reads S1's submission
+2. Processes and stores
+3. Reads S2's submission
+4. Processes and stores
+5. And so on...
+
+All submissions maintain timestamp order and are stored correctly.
+
+================================================================================
+12. OUTPUT FILES
+================================================================================
+
+Submissions.txt:
+    Contains all processed submissions with timestamps
+    Format: [timestamp] Student ID submitted at timestamp | Answer: ...
+
+exam.log:
+    Detailed log of all operations
+    Includes: Server start/stop, student submissions, processing logs
+
+Report.txt:
+    Comprehensive report with:
+    - Metrics (success rate, counts)
+    - Timestamp order analysis
+    - Synchronization analysis
+    - OS concepts demonstrated
+
+================================================================================
+END OF DOCUMENTATION
+================================================================================
+
+For questions or issues, refer to README.md or check the code comments.
+
+Generated: 2025-12-17
+
